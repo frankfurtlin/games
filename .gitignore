@@ -1,0 +1,8 @@
+# 构建产物：每次 deploy 重新生成
+dist/
+
+# 依赖与系统噪声
+node_modules/
+.DS_Store
+*.log
+.tmp/

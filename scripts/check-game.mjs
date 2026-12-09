@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+/**
+ * 游戏体检：在部署之前回答一个问题 —— 这个游戏能不能安全地放进静态站？
+ *
+ *   node scripts/check-game.mjs games/<slug>      # 单个
+ *   node scripts/check-game.mjs                   # 全部
+ *   node scripts/check-game.mjs games/x --single   # 只允许单文件（给"一句话生成"的小游戏）
+ *
+ * 检查分四类：
+ *   1. 元数据：meta.json 字段齐全、slug 与目录一致；
+ *   2. 离线：不许出现任何 http(s) 外链（内联 SVG 的 xmlns 例外）；
+ *   3. 依赖：页面引用的本地 css/js/图片必须真的存在；
+ *   4. 语法：内联脚本与本地 js 文件都要能被 V8 解析。
+ *
+ * 退出码 1 表示有问题，可以直接喂给"让 AI 修"的回合。
+ */
+import { readFile, readdir, stat } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { dirname, extname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ALLOWED_URLS = [
+  'http://www.w3.org/2000/svg',
+  'http://www.w3.org/1999/xlink',
+  'https://www.w3.org/2000/svg',
+]
+const REQUIRED_META = ['slug', 'title', 'tagline', 'description', 'tags', 'accent', 'entry', 'createdAt']
+
+const args = process.argv.slice(2)
+const single = args.includes('--single')
+const targets = args.filter((arg) => !arg.startsWith('--'))
+
+async function walk(dir) {
+  const out = []
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...(await walk(full)))
+    else out.push(full)
+  }
+  return out
+}
+
+function stripAllowedUrls(text) {
+  let out = text
+  for (const url of ALLOWED_URLS) out = out.split(url).join('')
+  return out
+}
+
+async function checkGame(dir) {
+  const problems = []
+  const name = relative(ROOT, dir) || dir
+  const metaPath = join(dir, 'meta.json')
+  if (!existsSync(metaPath)) {
+    problems.push('缺少 meta.json')
+  } else {
+    try {
+      const meta = JSON.parse(await readFile(metaPath, 'utf8'))
+      for (const key of REQUIRED_META) {
+        if (meta[key] === undefined || meta[key] === '' || (Array.isArray(meta[key]) && meta[key].length === 0)) {
+          problems.push(`meta.json 缺少 ${key}`)
+        }
+      }
+      if (meta.slug && meta.slug !== dir.split('/').pop()) problems.push(`meta.slug (${meta.slug}) 与目录名不一致`)
+      if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(meta.slug || '')) problems.push('meta.slug 只能用小写字母/数字/连字符')
+    } catch (error) {
+      problems.push(`meta.json 不是合法 JSON：${error.message}`)
+    }
+  }
+
+  const indexPath = join(dir, 'index.html')
+  if (!existsSync(indexPath)) return problems.concat('缺少 index.html')
+
+  const files = await walk(dir)
+  const html = await readFile(indexPath, 'utf8')
+  const totalBytes = (await Promise.all(files.map((file) => stat(file).then((info) => info.size)))).reduce((a, b) => a + b, 0)
+
+  if (single) {
+    const extra = files
+      .map((file) => relative(dir, file))
+      .filter((rel) => !['index.html', 'meta.json', 'cover.jpg', 'cover.webp', 'cover.png'].includes(rel))
+    if (extra.length) problems.push(`--single 模式只允许一个 HTML，发现了额外文件：${extra.slice(0, 3).join(', ')}`)
+    if (Buffer.byteLength(html) > 200 * 1024) problems.push(`单文件超过 200KB（${Math.round(Buffer.byteLength(html) / 1024)}KB）`)
+  }
+  if (totalBytes > 8 * 1024 * 1024) problems.push(`整个目录超过 8MB（${(totalBytes / 1048576).toFixed(1)}MB）`)
+
+  if (!/<title>[^<]{2,}<\/title>/i.test(html)) problems.push('index.html 缺少非空 <title>')
+  if (!/<html[^>]+lang=["']zh/i.test(html)) problems.push('<html lang> 应该以 zh 开头')
+
+  // ---- 离线检查：HTML / CSS / JS 都不许指向外网
+  const scan = [[indexPath, html]]
+  for (const file of files) {
+    const ext = extname(file).toLowerCase()
+    if (ext === '.css' || ext === '.js' || ext === '.mjs') scan.push([file, await readFile(file, 'utf8')])
+  }
+  for (const [file, text] of scan) {
+    const cleaned = stripAllowedUrls(text)
+    const url = cleaned.match(/(?:https?:)?\/\/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}/i)
+    if (url) problems.push(`${relative(ROOT, file)} 里有外链：${url[0]}`)
+    if (/\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/.test(cleaned)) {
+      problems.push(`${relative(ROOT, file)} 用了联网 API（fetch/XHR/WebSocket/EventSource）`)
+    }
+    if (/<link[^>]+href=["']https?:/i.test(cleaned)) problems.push(`${relative(ROOT, file)} 引用了外部样式`)
+  }
+
+  // ---- 本地依赖存在性
+  const refs = new Set()
+  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/gi)) {
+    const ref = match[1]
+    if (/^(data:|#|mailto:|javascript:|\/\/)/i.test(ref)) continue
+    if (/^https?:/i.test(ref)) continue
+    refs.add(ref)
+  }
+  for (const ref of refs) {
+    const target = resolve(dir, ref.split('?')[0].split('#')[0])
+    if (!target.startsWith(resolve(dir))) {
+      problems.push(`引用越界：${ref}`)
+      continue
+    }
+    if (!existsSync(target)) problems.push(`引用的文件不存在：${ref}`)
+  }
+
+  // ---- 语法：内联脚本 + 本地 js
+  const inline = [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+  let index = 0
+  for (const match of inline) {
+    const attrs = match[1] || ''
+    if (/\bsrc\s*=/.test(attrs)) continue
+    // 内联模块脚本没法用 vm.Script 解析，按"请改成经典脚本"处理；外链模块脚本允许。
+    if (/type=["']?module/i.test(attrs)) {
+      problems.push('内联 <script type="module"> 请改成经典脚本（或抽成 .js 文件外链）')
+      continue
+    }
+    const code = match[2] || ''
+    if (!code.trim()) continue
+    index += 1
+    try {
+      new vm.Script(code, { filename: `${name}/index.html#script${index}` })
+    } catch (error) {
+      problems.push(`内联脚本语法错误（第 ${index} 段）：${error.message}`)
+    }
+  }
+  for (const file of files) {
+    if (!['.js', '.mjs'].includes(extname(file).toLowerCase())) continue
+    // 用 node --check 而不是 vm.Script：它同时认经典脚本和 ES 模块（按 package type）。
+    const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' })
+    if (result.status !== 0) {
+      const message = String(result.stderr || '').split('\n').filter(Boolean).slice(-3).join(' ').slice(0, 300)
+      problems.push(`${relative(ROOT, file)} 语法错误：${message}`)
+    }
+  }
+
+  return problems
+}
+
+async function main() {
+  const dirs = []
+  if (targets.length) {
+    for (const target of targets) dirs.push(resolve(ROOT, target))
+  } else {
+    const gamesDir = join(ROOT, 'games')
+    for (const entry of await readdir(gamesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) dirs.push(join(gamesDir, entry.name))
+    }
+  }
+
+  let failed = 0
+  for (const dir of dirs) {
+    const problems = await checkGame(dir)
+    const label = relative(ROOT, dir)
+    if (problems.length === 0) {
+      console.log(`✓ ${label}`)
+      continue
+    }
+    failed += 1
+    console.log(`✗ ${label}`)
+    for (const problem of problems) console.log(`   - ${problem}`)
+  }
+  if (failed) {
+    console.log(`\n${failed} 个游戏没通过体检`)
+    process.exit(1)
+  }
+  console.log('\n全部通过')
+}
+
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

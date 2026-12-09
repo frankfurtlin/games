@@ -1,0 +1,13 @@
+{
+  "slug": "change-me",
+  "title": "游戏名（≤10 个汉字）",
+  "tagline": "一句话玩法（≤24 字）",
+  "description": "两三句说清：玩家做什么、怎么赢、难在哪。索引卡片会显示这两三句。",
+  "tags": ["休闲", "反应"],
+  "accent": "#4cc2ff",
+  "entry": "index.html",
+  "createdAt": "2026-12-10",
+  "order": 10,
+  "size": "s",
+  "coverStart": ".btn"
+}

@@ -1,0 +1,12 @@
+{
+  "slug": "bartending",
+  "title": "微醺星球",
+  "tagline": "十二杯经典调酒，一步一步跟着做",
+  "description": "IBA 经典酒单的图文教学：配方、比例、技法与杯具，配一张随季节换的氛围背景。",
+  "tags": ["工具", "生活", "调酒"],
+  "accent": "#e8a54b",
+  "entry": "index.html",
+  "createdAt": "2026-11-20",
+  "order": 9,
+  "size": "m"
+}

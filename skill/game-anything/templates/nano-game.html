@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>接饺子 · 游戏厅</title>
+<style>
+  /* 只用设计 Token，见 references/design.md */
+  :root {
+    color-scheme: dark;
+    --bg: #0a0d13; --panel: #121823; --panel-2: #1a2230; --line: #26314a;
+    --text: #e8eefb; --muted: #8fa0b8; --faint: #66748c;
+    --accent: #4cc2ff; --good: #57d39b; --bad: #ff6b6b; --warn: #ffc45c;
+    --radius: 14px;
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(900px 500px at 70% -10%, rgba(76,194,255,.08), transparent 60%), var(--bg);
+    color: var(--text); font-family: var(--font); font-size: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 16px; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .shell { width: min(860px, 100%); display: flex; flex-direction: column; gap: 10px; }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel); font-variant-numeric: tabular-nums;
+  }
+  .hud b { font-size: 18px; }
+  .hud .muted { color: var(--muted); font-size: 12px; }
+  .stage {
+    position: relative; border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden; background: #070a10;
+  }
+  canvas { display: block; width: 100%; height: auto; touch-action: none; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; text-align: center;
+    background: rgba(7,10,16,.82); backdrop-filter: blur(3px); padding: 20px;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h1 { margin: 0; font-size: clamp(20px, 3.4vw, 28px); letter-spacing: .02em; }
+  .overlay p { margin: 0; color: var(--muted); max-width: 34ch; line-height: 1.7; }
+  .btn {
+    appearance: none; border: 0; border-radius: 999px; cursor: pointer;
+    padding: 11px 24px; font: inherit; font-weight: 700; color: #04121d;
+    background: var(--accent); box-shadow: 0 10px 26px rgba(76,194,255,.28);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+  .hint { color: var(--faint); font-size: 12px; }
+  @media (max-width: 640px) {
+    .hud { padding: 8px 10px; }
+    .hud b { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="hud">
+    <span>得分 <b id="score">0</b></span>
+    <span class="muted" id="status">按空格或点击开始</span>
+    <span>最高 <b id="best">0</b></span>
+  </div>
+
+  <div class="stage">
+    <canvas id="canvas" width="960" height="540"></canvas>
+    <div class="overlay" id="overlay">
+      <h1>接饺子</h1>
+      <p>左右移动盘子，接住落下来的饺子。漏掉三个就结束。</p>
+      <button class="btn" id="start" type="button">开始游戏</button>
+      <p class="hint">键盘 ← → / A D，或直接用鼠标、手指拖动</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('canvas');
+  var ctx = canvas.getContext('2d');
+  var overlay = document.getElementById('overlay');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var statusEl = document.getElementById('status');
+  var startBtn = document.getElementById('start');
+
+  // 逻辑坐标固定 960×540，CSS 负责缩放，画布按 DPR 放大。
+  var W = 960, H = 540;
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  var state = {
+    playing: false,
+    over: false,
+    score: 0,
+    best: 0,
+    misses: 0,
+    plateX: W / 2,
+    targetX: W / 2,
+    drops: [],
+    spawn: 0,
+    elapsed: 0,
+    last: 0,
+  };
+
+  function reset() {
+    state.playing = true;
+    state.over = false;
+    state.score = 0;
+    state.misses = 0;
+    state.plateX = W / 2;
+    state.targetX = W / 2;
+    state.drops = [];
+    state.spawn = 0;
+    state.elapsed = 0;
+    state.last = 0;
+    overlay.hidden = true;
+    scoreEl.textContent = '0';
+    statusEl.textContent = '接住它们';
+  }
+
+  function gameOver() {
+    state.playing = false;
+    state.over = true;
+    state.best = Math.max(state.best, state.score);
+    bestEl.textContent = String(state.best);
+    statusEl.textContent = '漏了三个，结束';
+    overlay.hidden = false;
+    overlay.querySelector('h1').textContent = '这局拿到 ' + state.score + ' 分';
+    overlay.querySelector('p').textContent = '最高 ' + state.best + ' 分。按空格或点按钮再来一局。';
+    startBtn.textContent = '再来一局';
+  }
+
+  function spawn() {
+    var r = 12 + Math.random() * 6;
+    state.drops.push({
+      x: r + 20 + Math.random() * (W - 2 * r - 40),
+      y: -r - 10,
+      r: r,
+      vy: 190 + Math.random() * 90 + state.elapsed * 12,
+      rot: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 3,
+    });
+  }
+
+  function update(dt) {
+    // 盘子缓动跟随
+    state.plateX += (state.targetX - state.plateX) * Math.min(1, dt * 14);
+    state.plateX = Math.max(60, Math.min(W - 60, state.plateX));
+    if (!state.playing) return;
+
+    state.elapsed += dt;
+    state.spawn -= dt;
+    if (state.spawn <= 0) {
+      spawn();
+      state.spawn = Math.max(0.34, 0.95 - state.elapsed * 0.035);
+    }
+
+    for (var i = state.drops.length - 1; i >= 0; i -= 1) {
+      var d = state.drops[i];
+      d.y += d.vy * dt;
+      d.rot += d.spin * dt;
+      var caught = Math.abs(d.x - state.plateX) < 56 && d.y > H - 96 && d.y < H - 44;
+      if (caught) {
+        state.drops.splice(i, 1);
+        state.score += 1;
+        scoreEl.textContent = String(state.score);
+        continue;
+      }
+      if (d.y - d.r > H) {
+        state.drops.splice(i, 1);
+        state.misses += 1;
+        if (state.misses >= 3) {
+          gameOver();
+          return;
+        }
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0a1120');
+    sky.addColorStop(1, '#070a10');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // 地面
+    ctx.fillStyle = '#101826';
+    ctx.fillRect(0, H - 40, W, 40);
+
+    // 饺子
+    ctx.save();
+    ctx.fillStyle = '#ffd9a8';
+    for (var i = 0; i < state.drops.length; i += 1) {
+      var d = state.drops[i];
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      ctx.beginPath();
+      ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)';
+      ctx.beginPath();
+      ctx.arc(0, -2, d.r * 0.62, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 盘子
+    ctx.fillStyle = '#4cc2ff';
+    ctx.beginPath();
+    ctx.ellipse(state.plateX, H - 58, 58, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 底部提示
+    ctx.fillStyle = 'rgba(232,238,251,.55)';
+    ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText('漏接 ' + state.misses + ' / 3', 20, H - 14);
+  }
+
+  function frame(now) {
+    // dt 夹紧：切后台回来不会瞬移
+    var dt = Math.min(48, state.last ? now - state.last : 16) / 1000;
+    state.last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---- 输入：键盘 + 指针/触摸 ----
+  window.addEventListener('keydown', function (event) {
+    var key = event.key;
+    if (key === 'ArrowLeft' || key === 'a' || key === 'A') state.targetX -= 60;
+    if (key === 'ArrowRight' || key === 'd' || key === 'D') state.targetX += 60;
+    if (key === ' ' || key === 'Enter') {
+      if (!state.playing) reset();
+      event.preventDefault();
+    }
+    if (key === 'r' || key === 'R') reset();
+    state.targetX = Math.max(60, Math.min(W - 60, state.targetX));
+  });
+
+  function pointerTo(clientX) {
+    var rect = canvas.getBoundingClientRect();
+    state.targetX = ((clientX - rect.left) / rect.width) * W;
+  }
+  canvas.addEventListener('pointermove', function (event) { pointerTo(event.clientX); });
+  canvas.addEventListener('pointerdown', function (event) { pointerTo(event.clientX); });
+
+  startBtn.addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

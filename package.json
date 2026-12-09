@@ -1,0 +1,14 @@
+{
+  "name": "frankfurtlin-games",
+  "private": true,
+  "version": "1.0.0",
+  "description": "法兰克福游戏厅 —— 纯前端小游戏合集，构建为静态站点部署到 frankfurtlin.top/game/",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "covers": "node scripts/shoot-cover.mjs",
+    "check": "node scripts/check-game.mjs",
+    "test": "node --test tests/",
+    "deploy": "bash scripts/deploy.sh"
+  }
+}
