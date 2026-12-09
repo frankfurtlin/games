@@ -2,6 +2,8 @@
 
 纯前端小游戏合集，构建成静态站点，跑在 <https://frankfurtlin.top/game/>。
 
+![游戏厅](docs/screenshots/arcade.png)
+
 没有后端、没有账号、没有追踪：每个游戏都是可以离线打开的静态页面。
 
 ## 目录
