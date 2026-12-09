@@ -102,7 +102,7 @@ const METHOD_INFO = {
 const COCKTAILS = [
   {
     id: 'margarita', name: '玛格丽特', en: 'Margarita',
-    img: 'assets/e00e9bd9_margarita.jpg',
+    img: 'assets/e00e9bd9/margarita.jpg',
     tagline: '盐与青柠封存的思念',
     story: '流传最广的版本里，一位洛杉矶调酒师为纪念逝去的恋人创造了它：龙舌兰是她的故乡，青柠的酸是回忆的味道，杯口的盐，是她爱吃的咸。IBA 三大高频词之一，也是每个调酒师入行的第一课。',
     method: 'shake', glass: 'coupe', rim: 'salt',
@@ -117,7 +117,7 @@ const COCKTAILS = [
   },
   {
     id: 'mojito', name: '莫吉托', en: 'Mojito',
-    img: 'assets/e07a469e_mojito.jpg',
+    img: 'assets/e07a469e/mojito.jpg',
     tagline: '哈瓦那的薄荷海风',
     story: '诞生于古巴哈瓦那的 La Bodeguita del Medio，据说海明威的常喝名单上永远有它。薄荷、青柠与苏打水的组合像一口加勒比海风，朗姆酒藏在水汽后面，不知不觉就微醺了。',
     method: 'build', glass: 'highball',
@@ -139,7 +139,7 @@ const COCKTAILS = [
   },
   {
     id: 'negroni', name: '尼格罗尼', en: 'Negroni',
-    img: 'assets/895cc83b_negroni.jpg',
+    img: 'assets/895cc83b/negroni.jpg',
     tagline: '一比一比一的佛罗伦萨',
     story: '1919 年，佛罗伦萨的卡米洛·尼格罗尼伯爵嫌美式咖啡太淡，要求调酒师把金酒换成咖啡——不，是把苏打水换成金酒。等比的金酒、金巴利与甜味美思，一杯微苦而优雅的意大利式生活态度。',
     method: 'build', glass: 'rocks', iceFirst: true, stirInGlass: true,
@@ -154,7 +154,7 @@ const COCKTAILS = [
   },
   {
     id: 'old-fashioned', name: '古典鸡尾酒', en: 'Old Fashioned',
-    img: 'assets/57e61751_old-fashioned.jpg',
+    img: 'assets/57e61751/old-fashioned.jpg',
     tagline: '回到鸡尾酒的起点',
     story: '名字本身就是宣言：老派。1880 年代肯塔基州 Pendennis 俱乐部为纪念一位波本酒爱好者而作——威士忌、糖、苦精，仅此而已。鸡尾酒这个词最初指的就是这一类酒，喝它像喝一杯液体的威士忌博物馆。',
     method: 'build', glass: 'rocks', iceFirst: true, stirInGlass: true,
@@ -169,7 +169,7 @@ const COCKTAILS = [
   },
   {
     id: 'manhattan', name: '曼哈顿', en: 'Manhattan',
-    img: 'assets/fe936bf0_manhattan.jpg',
+    img: 'assets/fe936bf0/manhattan.jpg',
     tagline: '晚宴上的深红绅士',
     story: '1870 年代纽约曼哈顿俱乐部的一场宴会为英国首相丘吉尔的母亲而办，传说中的初代版本就诞生在那晚。威士忌与甜味美思的 2:1 比例，加上一滴苦精，是鸡尾酒王国里最体面的深红。',
     method: 'stir', glass: 'coupe',
@@ -184,7 +184,7 @@ const COCKTAILS = [
   },
   {
     id: 'martini', name: '马天尼', en: 'Martini',
-    img: 'assets/a41bbb27_martini.jpg',
+    img: 'assets/a41bbb27/martini.jpg',
     tagline: '清澈通透的极简美学',
     story: '詹姆斯·邦德说"Shaken, not stirred"，但真正的行家几乎都选搅拌：金酒与干味美思在冰上缓缓相拥，滤入冰镇过的马天尼杯，一颗橄榄或一片柠檬皮油。海明威说，做完一杯马天尼就该马上喝掉它。',
     method: 'stir', glass: 'martini',
@@ -198,7 +198,7 @@ const COCKTAILS = [
   },
   {
     id: 'daiquiri', name: '代基里', en: 'Daiquiri',
-    img: 'assets/6e95c4de_daiquiri.jpg',
+    img: 'assets/6e95c4de/daiquiri.jpg',
     tagline: '朗姆、青柠与糖的三行诗',
     story: '古巴圣地亚哥附近的小镇代基里，19 世纪末一位美国工程师在甘蔗园里用朗姆酒、青柠和糖调出了它。海明威在哈瓦那 El Floridita 的吧台常客名单上， frozen daiquiri 永远排第一。三样材料，比例对了就是杰作。',
     method: 'shake', glass: 'coupe',
@@ -213,7 +213,7 @@ const COCKTAILS = [
   },
   {
     id: 'whisky-sour', name: '威士忌酸', en: 'Whisky Sour',
-    img: 'assets/a308216a_whisky-sour.jpg',
+    img: 'assets/a308216a/whisky-sour.jpg',
     tagline: '酸甜之间的黄金比例',
     story: '酸类鸡尾酒（Sour）家族的代表作，1860 年代就有了记载。2 份酒、1 份柠檬汁、1 份糖浆是流传百年的骨架；加一点蛋清摇出绵密泡沫，就是波本酒馆里最治愈的一杯。',
     method: 'shake', glass: 'rocks',
@@ -228,7 +228,7 @@ const COCKTAILS = [
   },
   {
     id: 'aperol-spritz', name: '阿佩罗气泡酒', en: 'Aperol Spritz',
-    img: 'assets/083b77f4_aperol-spritz.jpg',
+    img: 'assets/083b77f4/aperol-spritz.jpg',
     tagline: '威尼托的橙色黄昏',
     story: 'Spritz 起源于 19 世纪奥匈帝国士兵往葡萄酒里兑苏打水的习惯，如今是意大利午后 Aperitivo 时间的标准画面：3 份普罗塞克、2 份阿佩罗、1 份苏打，橙色的微苦气泡，配一小碟橄榄刚刚好。',
     method: 'build', glass: 'wine', iceFirst: true, bubbles: true,
@@ -245,7 +245,7 @@ const COCKTAILS = [
   },
   {
     id: 'long-island', name: '长岛冰茶', en: 'Long Island Iced Tea',
-    img: 'assets/461f3f20_long-island.jpg',
+    img: 'assets/461f3f20/long-island.jpg',
     tagline: '温柔名字下的烈酒宇宙',
     story: '1970 年代纽约长岛橡树滩酒馆的发明。四种基酒加君度、柠檬与可乐，长得像冰茶，喝起来像整个酒柜。它大概是全世界"最名不副实"的鸡尾酒——第一口温柔，第三口开始怀疑人生。',
     method: 'build', glass: 'highball', iceFirst: true, stirInGlass: true,
@@ -267,7 +267,7 @@ const COCKTAILS = [
   },
   {
     id: 'cosmopolitan', name: '大都会', en: 'Cosmopolitan',
-    img: 'assets/4e94f181_cosmopolitan.jpg',
+    img: 'assets/4e94f181/cosmopolitan.jpg',
     tagline: '都会夜色的一抹胭脂',
     story: '1980 年代在迈阿密南海滩被调制成型，随后被《欲望都市》推上神坛。蔓越莓汁给足胭脂色，青柠守住酸度，橙皮油喷在表面——它是纽约夜晚的标准配色。',
     method: 'shake', glass: 'martini',
@@ -283,7 +283,7 @@ const COCKTAILS = [
   },
   {
     id: 'espresso-martini', name: '意式浓缩马天尼', en: 'Espresso Martini',
-    img: 'assets/f281cfee_espresso-martini.jpg',
+    img: 'assets/f281cfee/espresso-martini.jpg',
     tagline: '咖啡与伏特加的清醒梦境',
     story: '1980 年代伦敦 Soho 区的调酒师 Dick Bradsell 应一位超模要求："做一杯能把我喝醒的酒"。伏特加、咖啡利口酒与新鲜浓缩的顶上摇出一层细密 crema，三颗咖啡豆摆成叶子的样子——叫醒你，也放倒你。',
     method: 'shake', glass: 'coupe',

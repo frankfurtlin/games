@@ -9,6 +9,7 @@
     "covers": "node scripts/shoot-cover.mjs",
     "check": "node scripts/check-game.mjs",
     "test": "node --test tests/",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "smoke": "node scripts/smoke.mjs"
   }
 }

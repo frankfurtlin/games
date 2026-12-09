@@ -136,7 +136,8 @@ async function main() {
   await cp(join(SITE, 'assets'), join(DIST, 'assets'), { recursive: true })
 
   const tags = [...new Set(games.flatMap((game) => game.tags))]
-  const featured = games[0]
+  // 「最新上架」按 createdAt 选，不按 order：order 决定网格顺序，新游戏永远进 hero。
+  const featured = [...games].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0]
   const template = await readFile(join(SITE, 'index.template.html'), 'utf8')
   const html = template
     .replaceAll('{{COUNT}}', String(games.length))

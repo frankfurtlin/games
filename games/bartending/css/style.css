@@ -486,7 +486,7 @@ html[data-theme="dark"] .ing-type { background: rgba(255, 255, 255, 0.05); }
   background:
     linear-gradient(180deg, rgba(9, 11, 16, 0.86) 0%, rgba(15, 18, 27, 0.94) 100%),
     radial-gradient(700px 380px at 50% 118%, rgba(201, 168, 120, 0.06), transparent 70%),
-    url("assets/b9d90ad6_stage-backdrop.jpg") center bottom / cover no-repeat,
+    url("assets/b9d90ad6/stage-backdrop.jpg") center bottom / cover no-repeat,
     linear-gradient(180deg, #10131c 0%, #161a26 100%);
   border: 1px solid var(--line);
   padding: 6px 4px 0;

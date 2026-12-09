@@ -14,7 +14,7 @@
   --line-soft: #1a1f29;
   --text: #eef2f8;
   --muted: #97a3b6;
-  --faint: #6b7689;
+  --faint: #74839a;
   --accent: #59c2ff;
   --accent-ink: #04121d;
   --gold: #f5c46a;
@@ -185,13 +185,13 @@ a {
   background: var(--surface);
   overflow: hidden;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 18px 32px rgba(0, 0, 0, 0.45);
 }
 
 .hero-feature:hover {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 32px rgba(0, 0, 0, 0.5);
 }
 
 .hero-cover {
@@ -347,7 +347,7 @@ a {
 .card:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 
 .card[hidden] {
