@@ -52,4 +52,6 @@ bash scripts/deploy.sh
 
 | 游戏 | 目录 | 说明 |
 |---|---|---|
+| 德州扑克 · 训练桌 | `games/poker/` | 4 人无限注，本地蒙特卡洛胜率 + 底池赔率 + 三种风格 bot |
+| 四川麻将 · 血战到底 | `games/mahjong/` | 定缺/向听/进张全在浏览器算，算法 bot 对打 |
 | 微醺星球 | `games/bartending/` | 十二杯 IBA 经典鸡尾酒的图文教学 |

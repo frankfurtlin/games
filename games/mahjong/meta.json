@@ -1,0 +1,17 @@
+{
+  "slug": "mahjong",
+  "title": "四川麻将 · 血战到底",
+  "tagline": "定缺、向听、进张，全在本地算",
+  "description": "四人四川麻将（血战到底、缺一门）：本地算向听与有效进张，碰杠胡取舍交给算法 bot。",
+  "tags": [
+    "牌桌",
+    "麻将",
+    "训练"
+  ],
+  "accent": "#4ce0b3",
+  "entry": "index.html",
+  "createdAt": "2026-12-10",
+  "order": 2,
+  "size": "m",
+  "coverStart": "button[data-act=\"void\"]"
+}

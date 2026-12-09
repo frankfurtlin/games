@@ -650,3 +650,12 @@ html[data-theme="dark"] .chip.active { color: #20150a; }
   .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
   .cocktail-card, .method-card, .btn { transition: none !important; }
 }
+
+/* 回到游戏厅：每个游戏页面都留一个出口（构建产物是 /game/<slug>/，所以是 ../） */
+.arcade-back {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  padding: 5px 10px; border: 1px solid var(--line, #26314a); border-radius: 999px;
+  color: var(--muted, #8fa0b8); font-size: 12px; text-decoration: none;
+  transition: color .12s ease, border-color .12s ease;
+}
+.arcade-back:hover { color: var(--text, #e8eefb); border-color: var(--muted, #8fa0b8); }

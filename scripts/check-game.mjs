@@ -50,6 +50,17 @@ function stripAllowedUrls(text) {
   return out
 }
 
+/**
+ * 注释里的 URL 不会发请求（比如 vendored 库的版权头），扫描前先去掉：
+ * 块注释 + 整行 `//` 注释 + HTML 注释。行尾注释与字符串里的 URL 仍然会被抓到。
+ */
+function stripComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/^\s*\/\/.*$/gm, ' ')
+}
+
 async function checkGame(dir) {
   const problems = []
   const name = relative(ROOT, dir) || dir
@@ -97,7 +108,7 @@ async function checkGame(dir) {
     if (ext === '.css' || ext === '.js' || ext === '.mjs') scan.push([file, await readFile(file, 'utf8')])
   }
   for (const [file, text] of scan) {
-    const cleaned = stripAllowedUrls(text)
+    const cleaned = stripAllowedUrls(stripComments(text))
     const url = cleaned.match(/(?:https?:)?\/\/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}/i)
     if (url) problems.push(`${relative(ROOT, file)} 里有外链：${url[0]}`)
     if (/\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/.test(cleaned)) {
@@ -114,7 +125,11 @@ async function checkGame(dir) {
     if (/^https?:/i.test(ref)) continue
     refs.add(ref)
   }
+  const ASSET_EXT = /\.(css|js|mjs|png|jpe?g|webp|gif|svg|woff2?|ttf|mp3|mp4|webm|json)$/i
   for (const ref of refs) {
+    // 页面之间的跳转（`../`、`/foo/`）不是资源引用，不在这里校验存在性。
+    if (ref.startsWith('..') || ref.startsWith('/')) continue
+    if (!ASSET_EXT.test(ref.split('?')[0])) continue
     const target = resolve(dir, ref.split('?')[0].split('#')[0])
     if (!target.startsWith(resolve(dir))) {
       problems.push(`引用越界：${ref}`)

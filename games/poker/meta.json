@@ -1,0 +1,12 @@
+{
+  "slug": "poker",
+  "title": "德州扑克 · 训练桌",
+  "tagline": "胜率、底池赔率与对手倾向，一桌看清",
+  "description": "四人无限注德州训练桌：本地蒙特卡洛算胜率与 EV，三个风格化对手按位置与牌力混合行动。",
+  "tags": ["牌桌", "策略", "训练"],
+  "accent": "#ffc45c",
+  "entry": "index.html",
+  "createdAt": "2026-12-10",
+  "order": 1,
+  "size": "m"
+}
