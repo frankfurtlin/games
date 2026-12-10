@@ -33,7 +33,20 @@ const REQUIRED_META = ['slug', 'title', 'tagline', 'description', 'tags', 'accen
 const args = process.argv.slice(2)
 const single = args.includes('--single')
 const strict = args.includes('--strict')
-const targets = args.filter((arg) => !arg.startsWith('--'))
+const wantsHelp = args.includes('--help') || args.includes('-h')
+const targets = args.filter((arg) => !arg.startsWith('-'))
+
+if (wantsHelp) {
+  console.log(`用法：
+  node scripts/check-game.mjs                     # 体检 games/ 下全部
+  node scripts/check-game.mjs games/<slug>         # 体检一个（相对仓库根）
+  node scripts/check-game.mjs ./games/<slug>       # 也可以从仓库根用相对路径
+  node scripts/check-game.mjs /abs/path --single   # 单文件游戏（允许 meta/cover/prompts/shots）
+  node scripts/check-game.mjs games/<slug> --strict # 新游戏：额外查 ?seed= 支持
+
+目标路径先按当前目录解析，找不到再按仓库根解析。`)
+  process.exit(0)
+}
 
 async function walk(dir) {
   const out = []
@@ -67,11 +80,12 @@ async function checkGame(dir) {
   const problems = []
   const name = relative(ROOT, dir) || dir
   const metaPath = join(dir, 'meta.json')
+  let meta = null
   if (!existsSync(metaPath)) {
     problems.push('缺少 meta.json')
   } else {
     try {
-      const meta = JSON.parse(await readFile(metaPath, 'utf8'))
+      meta = JSON.parse(await readFile(metaPath, 'utf8'))
       for (const key of REQUIRED_META) {
         if (meta[key] === undefined || meta[key] === '' || (Array.isArray(meta[key]) && meta[key].length === 0)) {
           problems.push(`meta.json 缺少 ${key}`)
@@ -96,10 +110,12 @@ async function checkGame(dir) {
   const totalBytes = (await Promise.all(files.map((file) => stat(file).then((info) => info.size)))).reduce((a, b) => a + b, 0)
 
   if (single) {
-    const extra = files
-      .map((file) => relative(dir, file))
-      .filter((rel) => !['index.html', 'meta.json', 'cover.jpg', 'cover.webp', 'cover.png'].includes(rel))
-    if (extra.length) problems.push(`--single 模式只允许一个 HTML，发现了额外文件：${extra.slice(0, 3).join(', ')}`)
+    // 单文件模式约束的是"运行时资源"：meta/封面/制作笔记/阶段截图都不算。
+    const companion = (rel) =>
+      ['index.html', 'meta.json', 'prompts.md', 'README.md', 'cover.jpg', 'cover.webp', 'cover.png'].includes(rel) ||
+      rel.startsWith('shots/')
+    const extra = files.map((file) => relative(dir, file)).filter((rel) => !companion(rel))
+    if (extra.length) problems.push(`--single 模式只允许一个 HTML，发现了额外运行时文件：${extra.slice(0, 3).join(', ')}`)
     if (Buffer.byteLength(html) > 200 * 1024) problems.push(`单文件超过 200KB（${Math.round(Buffer.byteLength(html) / 1024)}KB）`)
   }
   if (totalBytes > 8 * 1024 * 1024) problems.push(`整个目录超过 8MB（${(totalBytes / 1048576).toFixed(1)}MB）`)
@@ -109,11 +125,14 @@ async function checkGame(dir) {
   if (!/href=["']\.\.\/?["']/.test(html)) {
     problems.push('缺少返回游戏厅的链接（<a class="arcade-back" href="../">← 游戏厅</a>）')
   }
-  if (strict) {
-    const usesRandom = /\bMath\.random\s*\(/.test(allText)
-    const handlesSeed = /seed/i.test(allText)
-    if (usesRandom && !handlesSeed) {
-      problems.push('用了 Math.random 但不支持 ?seed= —— shoot-stage 无法复现同一帧')
+  if (strict && !(meta && meta.decorativeRandom)) {
+    // 去注释再判：靠注释里写一句 "seed" 骗过检查不算。
+    const code = stripComments(allText)
+    const usesRandom = /\bMath\.random\b/.test(code)
+    const readsSeed = /(URLSearchParams|location\.search)[^;]{0,160}seed/i.test(code)
+    const seededRng = /mulberry32|makeRng|seedRandom|seededRng/i.test(code)
+    if (usesRandom && !(readsSeed && seededRng)) {
+      problems.push('用了 Math.random 但没有「读 ?seed= + seeded rng」的组合 —— shoot-stage 无法复现同一局')
     }
   }
 
@@ -190,7 +209,16 @@ async function checkGame(dir) {
 async function main() {
   const dirs = []
   if (targets.length) {
-    for (const target of targets) dirs.push(resolve(ROOT, target))
+    for (const target of targets) {
+      const fromCwd = resolve(process.cwd(), target)
+      const fromRoot = resolve(ROOT, target)
+      const picked = existsSync(fromCwd) ? fromCwd : fromRoot
+      if (!existsSync(picked)) {
+        console.error(`✗ 目录不存在：${target}（也试过 ${fromRoot}）`)
+        process.exit(1)
+      }
+      dirs.push(picked)
+    }
   } else {
     const gamesDir = join(ROOT, 'games')
     for (const entry of await readdir(gamesDir, { withFileTypes: true })) {

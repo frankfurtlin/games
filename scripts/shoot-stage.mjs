@@ -10,6 +10,7 @@
  *   1. **固定随机数**：用 addInitScript 把 Math.random 换成 mulberry32(seed)，
  *      游戏不用改一行代码也能每次截到同一帧；同一 seed 的两次截图可以直接对比。
  *   2. **固定视口与等待**：默认 1440×900、加载后等 1500ms；`--click` 先点一下再等。
+ *      对比两张图必须用**同一个 --wait**：差 10ms 就可能差一帧（游戏按真实时间推进）。
  *
  * 产物：games/<slug>/shots/<stage>.jpg（`--mobile` 时为 <stage>-mobile.jpg）
  * 构建时 shots/ 会被排除，不会进部署产物。

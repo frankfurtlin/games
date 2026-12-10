@@ -16,6 +16,8 @@ metadata:
 游戏厅：<https://frankfurtlin.top/game/> ｜ 源码：`/root/workspace/games`（git → `frankfurtlin/games`）
 部署：tencentOS `root@10.1.12.12:2222` 的 `/srv/www/game/`（nginx 站点 `frankfurtlin.top` 的子目录）
 
+**路径基准**：`templates/`、`cards/`、`decks/`、`references/` 相对**本 skill 目录**；`scripts/`、`games/`、`dist/` 相对**仓库根** `/root/workspace/games`。不在仓库里时先 `cd /root/workspace/games`，下面所有命令都假设当前目录是仓库根。
+
 **所有游戏都是纯静态**：没有后端、没有账号、没有网络请求。做完必须真的能在线上打开、玩、验收。
 
 ## 先选路
@@ -29,9 +31,10 @@ metadata:
 
 ## 快路（一句话生成）
 
-1. 复制 `templates/nano-game.html` 成 `games/<slug>/index.html`，按 `templates/meta.json` 写 `meta.json`。
-2. 复制 `templates/prompt-fast.md` 整段，把「灵感」一行换成用户原话，发给模型；拿回的 HTML 覆盖 `index.html`。
-3. 走「四步交付」，**不要**把 C2（部署）塞进生成 prompt。
+1. `mkdir -p games/<slug>`，按 `templates/meta.json` 写 `meta.json`。
+2. 复制 `templates/prompt-fast.md` 整段，把「灵感」一行换成用户原话，发给模型；拿回的 HTML 存成 `games/<slug>/index.html`。
+   （`templates/nano-game.html` 是**没有模型时的骨架/兜底**，不是必经步骤；直接用它会覆盖掉生成结果。）
+3. 走「四步交付」（单文件游戏加 `--single`），**不要**把 C2（部署）塞进生成 prompt。
 
 ## 精品路（多轮）
 
@@ -45,6 +48,9 @@ metadata:
 ```bash
 cd /root/workspace/games
 node scripts/check-game.mjs games/<slug> --strict   # 元数据/外链/依赖/语法/返回链接/seed
+# 单文件小游戏再加 --single；它允许 meta/cover/prompts.md/shots/，只拦额外运行时文件
+PLAYWRIGHT_MODULE_DIR=/root/workspace/plugins/dsh-kb/node_modules \
+  node scripts/play-check.mjs <slug>                # 开局 + 赢/输是否真的能到（需 ?debug=1 钩子）
 node scripts/build.mjs
 PLAYWRIGHT_MODULE_DIR=/root/workspace/plugins/dsh-kb/node_modules \
   node scripts/shoot-cover.mjs <slug>               # 封面（改了画面才重截）
@@ -55,9 +61,11 @@ bash scripts/deploy.sh                              # 构建 + rsync + curl 自�
 
 然后**真机验收**：浏览器打开 `https://frankfurtlin.top/game/<slug>/`，开一局、点几下、确认分数/状态变化、console 无报错、390px 宽能玩。没真玩过不要说"完成"。
 
+**还要验需求**：逐条对照用户原话（核心动作 / 赢 / 输）在页面上走一遍。`check-game` 全绿只证明"能跑、没外链"，**证明不了规则实现对了**——模板本身就是一个能过体检的接饺子游戏。
+
 ## 停止条件
 
-- 快路：**一轮**。生成不达标就重生成一次；仍不达标就降复杂度（砍到 250 行以内），不要连着修十轮。
+- 快路：**1–2 轮**。生成不达标就重生成一次；仍不达标就降复杂度（砍到 250 行以内），不要连着修十轮。
 - 精品路：**3–5 轮**。同一症状修两次没好转 → 停下来，把现象和已试过的写进 `prompts.md`，换卡或问人。
 - 用户没要求"更好看/更复杂"时，不要自己加关卡、加音效、加存档。
 
@@ -72,6 +80,8 @@ bash scripts/deploy.sh                              # 构建 + rsync + curl 自�
 | 线上能开但点不动 | console 报错、模块路径 | 看 `pageerror`；单文件优先，别用 `type="module"` 内联 |
 | 卡片/封面没更新 | build 有没有跑、浏览器缓存 | 强刷；HTML 不设长缓存 |
 | 部署后 404 | `dist/` 里有没有该目录 | `meta.json` 的 slug 必须等于目录名 |
+| check 全绿但玩法不对 | 体检只查结构，不查规则 | 对照用户原话验赢/输；用 `play-check` 或手动走一遍 |
+| check 报"缺少 meta.json"但文件在 | 相对路径基准不对 | 目标路径按**当前目录**解析、回退仓库根；从游戏目录里跑就写 `.` |
 
 ## 文件落点
 
@@ -96,6 +106,7 @@ games/<slug>/
 7. 桌面 1440×900 好看，390×844 也能玩。
 8. 有随机就支持 `?seed=<数字>`，玩法随机全部从它派生。
 9. 页面里必须有返回游戏厅的链接（`<a class="arcade-back" href="../">← 游戏厅</a>`）。
+10. `?debug=1` 时暴露 `window.__game = { state, forceWin(), forceLose() }`，让 `play-check` 能验赢/输。
 
 ## 验收口径
 

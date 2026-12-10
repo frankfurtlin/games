@@ -114,6 +114,7 @@
 
   // 逻辑坐标固定 960×540，CSS 负责缩放，画布按 DPR 放大。
   var W = 960, H = 540;
+  var GOAL = 10; // 赢的条件：接满 10 个
   var DPR = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
     canvas.width = W * DPR;
@@ -165,6 +166,18 @@
     startBtn.textContent = '再来一局';
   }
 
+  function gameWin() {
+    state.playing = false;
+    state.over = true;
+    state.best = Math.max(state.best, state.score);
+    bestEl.textContent = String(state.best);
+    statusEl.textContent = '接满十个，赢了';
+    overlay.hidden = false;
+    overlay.querySelector('h1').textContent = '接满 ' + GOAL + ' 个，你赢了';
+    overlay.querySelector('p').textContent = '最高 ' + state.best + ' 分。按空格或点按钮再来一局。';
+    startBtn.textContent = '再来一局';
+  }
+
   function spawn() {
     var r = 12 + rng() * 6;
     state.drops.push({
@@ -199,6 +212,10 @@
         state.drops.splice(i, 1);
         state.score += 1;
         scoreEl.textContent = String(state.score);
+        if (state.score >= GOAL) {
+          gameWin();
+          return;
+        }
         continue;
       }
       if (d.y - d.r > H) {
@@ -286,6 +303,26 @@
   canvas.addEventListener('pointerdown', function (event) { pointerTo(event.clientX); });
 
   startBtn.addEventListener('click', reset);
+
+  // ?debug=1 时暴露状态与两个强制出口：play-check.mjs 靠它验"赢得掉、输得掉"。
+  if (new URLSearchParams(location.search).has('debug')) {
+    window.__game = {
+      get state() {
+        return state;
+      },
+      get goal() {
+        return GOAL;
+      },
+      forceWin() {
+        state.score = GOAL;
+        scoreEl.textContent = String(GOAL);
+        gameWin();
+      },
+      forceLose() {
+        gameOver();
+      },
+    };
+  }
 })();
 </script>
 </body>
