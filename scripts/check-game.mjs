@@ -5,6 +5,7 @@
  *   node scripts/check-game.mjs games/<slug>      # 单个
  *   node scripts/check-game.mjs                   # 全部
  *   node scripts/check-game.mjs games/x --single   # 只允许单文件（给"一句话生成"的小游戏）
+ *   node scripts/check-game.mjs games/x --strict   # 额外检查：有随机必须支持 ?seed=（新游戏用）
  *
  * 检查分四类：
  *   1. 元数据：meta.json 字段齐全、slug 与目录一致；
@@ -31,6 +32,7 @@ const REQUIRED_META = ['slug', 'title', 'tagline', 'description', 'tags', 'accen
 
 const args = process.argv.slice(2)
 const single = args.includes('--single')
+const strict = args.includes('--strict')
 const targets = args.filter((arg) => !arg.startsWith('--'))
 
 async function walk(dir) {
@@ -87,6 +89,10 @@ async function checkGame(dir) {
 
   const files = await walk(dir)
   const html = await readFile(indexPath, 'utf8')
+  const textFiles = await Promise.all(
+    files.filter((file) => ['.js', '.mjs', '.css'].includes(extname(file).toLowerCase())).map((file) => readFile(file, 'utf8')),
+  )
+  const allText = [html, ...textFiles].join('\n')
   const totalBytes = (await Promise.all(files.map((file) => stat(file).then((info) => info.size)))).reduce((a, b) => a + b, 0)
 
   if (single) {
@@ -100,6 +106,16 @@ async function checkGame(dir) {
 
   if (!/<title>[^<]{2,}<\/title>/i.test(html)) problems.push('index.html 缺少非空 <title>')
   if (!/<html[^>]+lang=["']zh/i.test(html)) problems.push('<html lang> 应该以 zh 开头')
+  if (!/href=["']\.\.\/?["']/.test(html)) {
+    problems.push('缺少返回游戏厅的链接（<a class="arcade-back" href="../">← 游戏厅</a>）')
+  }
+  if (strict) {
+    const usesRandom = /\bMath\.random\s*\(/.test(allText)
+    const handlesSeed = /seed/i.test(allText)
+    if (usesRandom && !handlesSeed) {
+      problems.push('用了 Math.random 但不支持 ?seed= —— shoot-stage 无法复现同一帧')
+    }
+  }
 
   // ---- 离线检查：HTML / CSS / JS 都不许指向外网
   const scan = [[indexPath, html]]
