@@ -38,10 +38,10 @@ metadata:
 
 ## 精品路（多轮）
 
+0. **先建表**：按 `cards/tuning.md` 写 `TUNING`（胜负口径 + 生成/速度/命数），把整张表贴进 `prompts.md` 的「数值口径」。后面每张卡只改表里的行。
 1. 定类型：接取 `decks/catch.md`、躲避 `decks/dodge.md`、经营 `decks/manage.md`、解谜 `decks/puzzle.md`；没有合适的就按 `decks/_template.md` 起一套。
-2. 按卡顺序推进：一张卡 = 一轮。**每轮只动卡里写的文件/段落**，别顺手重写整份代码。
-3. 每轮结束：`node scripts/shoot-stage.mjs <slug> --stage=<阶段>` 截图存 `games/<slug>/shots/`，下一轮把它当参考图。
-4. 每轮把「这轮做了什么、卡在哪」按 `templates/prompts.md` 追加进 `games/<slug>/prompts.md`。
+2. 按卡顺序推进：一张卡 = 一轮。**每轮只动卡里写的文件/段落**，别顺手重写整份代码；结束画面归属哪张卡，卡组开头已写明。
+3. 每轮收尾三件事：`shoot-stage` 截图存 `shots/`、按 `templates/prompts.md` 追加一轮笔记、**把本卡「验收」逐条打勾**（没做到的写成"未验/未做"，别删）。
 
 ## 四步交付（每轮都要走）
 
@@ -128,6 +128,7 @@ games/<slug>/
 - `templates/prompt-fast.md`：快路的完整生成 prompt（可直接粘）
 - `templates/prompts.md`：制作笔记骨架
 - `cards/core.md`：规则卡 / 手感卡 / 验收卡
+- `cards/tuning.md`：T0 数值表与胜负口径（精品路第 0 轮）
 - `decks/`：按类型的具体卡组
 - `references/design.md`：配色、排版、手感、反默认清单
 - `references/deploy.md`：部署、回滚、排错

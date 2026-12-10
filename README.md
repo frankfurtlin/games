@@ -23,7 +23,7 @@ scripts/
   play-check.mjs   开局 + forceWin/forceLose，验「赢得掉、输得掉」
   smoke.mjs        真浏览器打开线上每个游戏，抓 console/404，截图落 docs/smoke/
   deploy.sh        build → rsync 到 tencentOS:/srv/www/game/ → curl 自检
-skill/game-anything/  「做游戏并上线」的 skill：SKILL.md 选路 + cards/ 通用卡 + decks/ 类型卡组
+skill/game-anything/  「做游戏并上线」的 skill：SKILL.md 选路 + cards/ 通用卡（含 T0 数值表）+ decks/ 类型卡组
 docs/               线上截图与 smoke 证据
 ```
 

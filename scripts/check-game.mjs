@@ -126,6 +126,9 @@ async function checkGame(dir) {
   if (!/href=["']\.\.\/?["']/.test(html)) {
     problems.push('缺少返回游戏厅的链接（<a class="arcade-back" href="../">← 游戏厅</a>）')
   }
+  if (!(meta && meta.staticSite) && !existsSync(join(dir, 'prompts.md'))) {
+    warnings.push('没有 prompts.md：制作笔记是交付物之一（按 templates/prompts.md 写，构建会渲染成 notes.html）')
+  }
   const exemptFromStrict = Boolean(meta && (meta.staticSite || meta.decorativeRandom))
   if (strict && !exemptFromStrict) {
     // 去注释再判：靠注释里写一句 "seed" 骗过检查不算。
