@@ -66,8 +66,8 @@ bash scripts/deploy.sh                              # 构建 + rsync + curl 自�
 
 ## 不在仓库里时
 
-`check-game` / `play-check` / `seed-check` / `shoot-stage` 都接受**绝对目录**，可以在临时目录里迭代；
-`build` / `shoot-cover` / `deploy` 绑死仓库根（build 会提示"与当前目录无关"），只能在 `/root/workspace/games` 里跑。
+五个检查/截图脚本（`check-game`、`play-check`、`seed-check`、`shoot-stage`、`shoot-cover`）都接受**绝对目录**，可以在临时目录里迭代；
+`build` 与 `deploy` 绑死仓库根（build 会提示"与当前目录无关"），只能在 `/root/workspace/games` 里跑。
 
 ## 停止条件
 

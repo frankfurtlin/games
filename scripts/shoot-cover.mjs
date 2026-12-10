@@ -8,6 +8,7 @@
  *
  *   node scripts/shoot-cover.mjs            # 全部
  *   node scripts/shoot-cover.mjs poker      # 只重截某一个
+ *   node scripts/shoot-cover.mjs /abs/path  # 也可以指向仓库外的游戏目录
  */
 import { createServer } from 'node:http'
 import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
@@ -71,6 +72,8 @@ function serve() {
 
 async function main() {
   const only = process.argv[2]
+  const onlyDir = only ? resolve(process.cwd(), only) : ''
+  const isDir = Boolean(only) && (await stat(onlyDir).catch(() => null))?.isDirectory()
   const chromium = await loadChromium()
   const server = await serve()
   const port = server.address().port
@@ -80,11 +83,15 @@ async function main() {
   const page = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'zh-CN', deviceScaleFactor: 1 }).then((ctx) => ctx.newPage())
   page.on('pageerror', (error) => console.warn(`  ! pageerror: ${error.message.slice(0, 120)}`))
 
-  const entries = (await readdir(GAMES, { withFileTypes: true })).filter((item) => item.isDirectory())
+  const entries = isDir
+    ? [{ name: onlyDir, dir: onlyDir }]
+    : (await readdir(GAMES, { withFileTypes: true }))
+        .filter((item) => item.isDirectory())
+        .map((entry) => ({ name: entry.name, dir: join(GAMES, entry.name) }))
   let shot = 0
   for (const entry of entries) {
-    if (only && entry.name !== only) continue
-    const metaPath = join(GAMES, entry.name, 'meta.json')
+    if (only && !isDir && entry.name !== only) continue
+    const metaPath = join(entry.dir, 'meta.json')
     const meta = JSON.parse(await readFile(metaPath, 'utf8').catch(() => '{}'))
     if (!meta.slug) continue
     await page.goto(`${base}/${meta.slug}/`, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {})
@@ -95,7 +102,7 @@ async function main() {
       await page.waitForTimeout(1500)
     }
     const jpeg = await page.screenshot({ type: 'jpeg', quality: 84 })
-    const out = join(GAMES, meta.slug, 'cover.jpg')
+    const out = join(entry.dir, 'cover.jpg')
     await writeFile(out, jpeg)
     shot += 1
     console.log(`✓ ${meta.slug} → cover.jpg (${Math.round(jpeg.length / 1024)} KB)`)
