@@ -78,6 +78,7 @@ function stripComments(text) {
 
 async function checkGame(dir) {
   const problems = []
+  const warnings = []
   const name = relative(ROOT, dir) || dir
   const metaPath = join(dir, 'meta.json')
   let meta = null
@@ -125,7 +126,8 @@ async function checkGame(dir) {
   if (!/href=["']\.\.\/?["']/.test(html)) {
     problems.push('缺少返回游戏厅的链接（<a class="arcade-back" href="../">← 游戏厅</a>）')
   }
-  if (strict && !(meta && meta.decorativeRandom)) {
+  const exemptFromStrict = Boolean(meta && (meta.staticSite || meta.decorativeRandom))
+  if (strict && !exemptFromStrict) {
     // 去注释再判：靠注释里写一句 "seed" 骗过检查不算。
     const code = stripComments(allText)
     const usesRandom = /\bMath\.random\b/.test(code)
@@ -133,6 +135,9 @@ async function checkGame(dir) {
     const seededRng = /mulberry32|makeRng|seedRandom|seededRng/i.test(code)
     if (usesRandom && !(readsSeed && seededRng)) {
       problems.push('用了 Math.random 但没有「读 ?seed= + seeded rng」的组合 —— shoot-stage 无法复现同一局')
+    }
+    if (!/__game/.test(code)) {
+      warnings.push('没有 ?debug=1 的 window.__game 钩子：play-check 验不了赢/输（新游戏必须补）')
     }
   }
 
@@ -203,7 +208,7 @@ async function checkGame(dir) {
     }
   }
 
-  return problems
+  return { problems, warnings }
 }
 
 async function main() {
@@ -228,15 +233,17 @@ async function main() {
 
   let failed = 0
   for (const dir of dirs) {
-    const problems = await checkGame(dir)
+    const { problems, warnings } = await checkGame(dir)
     const label = relative(ROOT, dir)
     if (problems.length === 0) {
       console.log(`✓ ${label}`)
+      for (const warning of warnings) console.log(`   ! ${warning}`)
       continue
     }
     failed += 1
     console.log(`✗ ${label}`)
     for (const problem of problems) console.log(`   - ${problem}`)
+    for (const warning of warnings) console.log(`   ! ${warning}`)
   }
   if (failed) {
     console.log(`\n${failed} 个游戏没通过体检`)

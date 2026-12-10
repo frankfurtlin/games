@@ -13,5 +13,5 @@
   "createdAt": "2026-11-20",
   "order": 9,
   "size": "m",
-  "decorativeRandom": true
+  "staticSite": true
 }

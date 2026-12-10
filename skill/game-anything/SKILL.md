@@ -50,7 +50,7 @@ cd /root/workspace/games
 node scripts/check-game.mjs games/<slug> --strict   # 元数据/外链/依赖/语法/返回链接/seed
 # 单文件小游戏再加 --single；它允许 meta/cover/prompts.md/shots/，只拦额外运行时文件
 PLAYWRIGHT_MODULE_DIR=/root/workspace/plugins/dsh-kb/node_modules \
-  node scripts/play-check.mjs <slug>                # 开局 + 赢/输是否真的能到（需 ?debug=1 钩子）
+  node scripts/play-check.mjs <slug> --strict        # 新游戏：必须能验赢/输（缺钩子直接失败）
 node scripts/build.mjs
 PLAYWRIGHT_MODULE_DIR=/root/workspace/plugins/dsh-kb/node_modules \
   node scripts/shoot-cover.mjs <slug>               # 封面（改了画面才重截）
@@ -62,6 +62,11 @@ bash scripts/deploy.sh                              # 构建 + rsync + curl 自�
 然后**真机验收**：浏览器打开 `https://frankfurtlin.top/game/<slug>/`，开一局、点几下、确认分数/状态变化、console 无报错、390px 宽能玩。没真玩过不要说"完成"。
 
 **还要验需求**：逐条对照用户原话（核心动作 / 赢 / 输）在页面上走一遍。`check-game` 全绿只证明"能跑、没外链"，**证明不了规则实现对了**——模板本身就是一个能过体检的接饺子游戏。
+
+## 不在仓库里时
+
+`build` / `shoot-cover` / `shoot-stage` / `deploy` 都写死了仓库根，只能在 `/root/workspace/games` 里跑。
+在别处（临时目录、别的项目）只能做前半段：生成 → `check-game <绝对路径>` → `play-check <绝对路径>`。
 
 ## 停止条件
 
@@ -82,6 +87,7 @@ bash scripts/deploy.sh                              # 构建 + rsync + curl 自�
 | 部署后 404 | `dist/` 里有没有该目录 | `meta.json` 的 slug 必须等于目录名 |
 | check 全绿但玩法不对 | 体检只查结构，不查规则 | 对照用户原话验赢/输；用 `play-check` 或手动走一遍 |
 | check 报"缺少 meta.json"但文件在 | 相对路径基准不对 | 目标路径按**当前目录**解析、回退仓库根；从游戏目录里跑就写 `.` |
+| 自觉 seed 接上了但复现不了 | 文本检查只能挡常见错法 | 用 `shoot-stage` 同 seed 跑两次比图；`?debug=1` 下看 `__game.state` 是否一致 |
 
 ## 文件落点
 
@@ -95,7 +101,7 @@ games/<slug>/
   tests/           多文件游戏必须有，根目录 npm test 会跑
 ```
 
-## 硬约束（check-game --strict 会查前两条 + 第 8 条）
+## 硬约束（check-game --strict 查机器能查的；钩子缺失只警告，play-check --strict 才是门禁）
 
 1. 只引用本地相对路径；不许 `http(s)://`、CDN、外链图片/字体（内联 SVG 的 `xmlns` 例外）。
 2. 不许 `fetch` / `XMLHttpRequest` / `WebSocket` / `EventSource`。
@@ -106,7 +112,7 @@ games/<slug>/
 7. 桌面 1440×900 好看，390×844 也能玩。
 8. 有随机就支持 `?seed=<数字>`，玩法随机全部从它派生。
 9. 页面里必须有返回游戏厅的链接（`<a class="arcade-back" href="../">← 游戏厅</a>`）。
-10. `?debug=1` 时暴露 `window.__game = { state, forceWin(), forceLose() }`，让 `play-check` 能验赢/输。
+10. `?debug=1` 时暴露 `window.__game = { state, forceWin(), forceLose() }`，让 `play-check` 能验赢/输（新游戏必须；老游戏缺了只警告）。
 
 ## 验收口径
 

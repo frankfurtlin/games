@@ -77,7 +77,7 @@
     <canvas id="canvas" width="960" height="540"></canvas>
     <div class="overlay" id="overlay">
       <h1>接饺子</h1>
-      <p>左右移动盘子，接住落下来的饺子。漏掉三个就结束。</p>
+      <p>左右移动盘子，接住落下来的饺子。接满 20 个就赢，漏掉 3 个结束。</p>
       <button class="btn" id="start" type="button">开始游戏</button>
       <p class="hint">键盘 ← → / A D，或直接用鼠标、手指拖动</p>
     </div>
@@ -114,7 +114,7 @@
 
   // 逻辑坐标固定 960×540，CSS 负责缩放，画布按 DPR 放大。
   var W = 960, H = 540;
-  var GOAL = 10; // 赢的条件：接满 10 个
+  var GOAL = 20; // 赢的条件：接满 20 个（约 20 秒，落在 20–120 秒的节奏里）
   var DPR = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
     canvas.width = W * DPR;
@@ -171,7 +171,7 @@
     state.over = true;
     state.best = Math.max(state.best, state.score);
     bestEl.textContent = String(state.best);
-    statusEl.textContent = '接满十个，赢了';
+    statusEl.textContent = '接满二十个，赢了';
     overlay.hidden = false;
     overlay.querySelector('h1').textContent = '接满 ' + GOAL + ' 个，你赢了';
     overlay.querySelector('p').textContent = '最高 ' + state.best + ' 分。按空格或点按钮再来一局。';

@@ -5,6 +5,7 @@
  *   node scripts/play-check.mjs poker                  # 打线上 dist 构建
  *   node scripts/play-check.mjs /abs/path/to/game      # 打任意游戏目录
  *   node scripts/play-check.mjs mahjong --url=https://frankfurtlin.top/game/mahjong/
+ *   node scripts/play-check.mjs <slug> --strict   # 新游戏：没有调试钩子直接失败
  *
  * 约定：游戏在 `?debug=1` 下暴露 `window.__game = { state, forceWin(), forceLose() }`
  * （nano 模板自带，`templates/prompt-fast.md` 要求生成时带上）。没有这个钩子时，
@@ -21,6 +22,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = join(ROOT, 'dist')
 
 const args = process.argv.slice(2)
+const strict = args.includes('--strict')
 const target = args.find((arg) => !arg.startsWith('--'))
 const urlFlag = args.find((arg) => arg.startsWith('--url='))
 const liveUrl = urlFlag ? urlFlag.slice('--url='.length) : ''
@@ -137,7 +139,10 @@ async function main() {
   if (!started) console.log('· 没有开始按钮，按自动开局处理（扑克/麻将这类）')
   if (hooked && !started && snapshot && snapshot.playing !== true) problems.push('自动开局后没有进入进行中状态')
   if (hooked && started && (!snapshot || snapshot.playing !== true)) problems.push('点开始后没有进入进行中状态')
-  if (!hooked) console.log('· 没有 window.__game 钩子（?debug=1），跳过赢/输检查')
+  if (!hooked) {
+    console.log('· 没有 window.__game 钩子（?debug=1）')
+    if (strict) problems.push('缺少 window.__game 钩子：--strict 要求能验赢/输（静态站用 --url 并去掉 --strict）')
+  }
 
   let win = 'SKIP'
   let lose = 'SKIP'
