@@ -18,6 +18,16 @@ import { mulberry32, cardLabel } from './deck.js';
 import { createUI, seatName } from './ui.js';
 
 const HERO = 0;
+
+/**
+ * 固定 seed：`?seed=42` 让牌局、bot 决策、胜率抽样全部可复现。
+ * 阶段截图（scripts/shoot-stage.mjs）靠它保证同一 seed 截到同一局。
+ */
+const URL_SEED = (() => {
+  const raw = new URLSearchParams(location.search).get('seed');
+  const n = raw === null ? NaN : Number(raw);
+  return Number.isFinite(n) && n > 0 ? n >>> 0 : null;
+})();
 const SEATS = 4;
 const START_STACK = 200;
 const SB = 1;
@@ -35,9 +45,9 @@ const session = {
   phase: 'idle', // idle | playing | result | over
   hint: '',
   stats: { hands: 0, wins: 0, showdowns: 0 },
-  seed: (Date.now() ^ 0x5f3759df) >>> 0,
-  botRng: Math.random,
-  eqRng: Math.random,
+  seed: URL_SEED ?? ((Date.now() ^ 0x5f3759df) >>> 0),
+  botRng: URL_SEED ? mulberry32((URL_SEED ^ 0x9e3779b9) >>> 0) : Math.random,
+  eqRng: URL_SEED ? mulberry32((URL_SEED ^ 0x85ebca6b) >>> 0) : Math.random,
 };
 
 const timers = new Set();
@@ -363,7 +373,7 @@ function onReset() {
   session.styles = new Array(SEATS).fill(null);
   session.stats = { hands: 0, wins: 0, showdowns: 0 };
   session.hint = '';
-  session.seed = (Date.now() ^ ((Math.random() * 0xffffffff) >>> 0)) >>> 0;
+  session.seed = URL_SEED ?? ((Date.now() ^ ((Math.random() * 0xffffffff) >>> 0)) >>> 0);
 
   ui.hideSummary();
   ui.hideResult();

@@ -9,6 +9,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promi
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { renderMarkdown, escapeHtml as escapeMd } from './lib/markdown.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GAMES_DIR = join(ROOT, 'games')
@@ -16,7 +17,7 @@ const DIST = join(ROOT, 'dist')
 const SITE = join(ROOT, 'site')
 
 const REQUIRED = ['slug', 'title', 'tagline', 'description', 'tags', 'accent', 'entry', 'createdAt']
-const SKIP_IN_GAME = new Set(['meta.json', 'README.md', 'HANDOFF.md', 'package.json', 'node_modules', 'tests', '.git'])
+const SKIP_IN_GAME = new Set(['meta.json', 'README.md', 'HANDOFF.md', 'package.json', 'node_modules', 'tests', 'shots', '.git'])
 
 function fail(message) {
   console.error(`✗ ${message}`)
@@ -72,10 +73,14 @@ async function loadGames() {
     if (!existsSync(entryFile)) fail(`${entry.name}: 入口文件不存在（${meta.entry}）`)
     const info = await stat(entryFile)
     const cover = findCover(meta.slug)
+    const promptsPath = join(GAMES_DIR, meta.slug, 'prompts.md')
+    const hasNotes = existsSync(promptsPath)
     games.push({
       ...meta,
       order: Number.isFinite(meta.order) ? meta.order : 99,
       cover,
+      notes: hasNotes,
+      notesPath: hasNotes ? promptsPath : null,
       bytes: info.size,
     })
   }
@@ -90,14 +95,22 @@ function renderCard(game) {
     ? `background-image:url('${escapeHtml(game.cover)}')`
     : `background-image:linear-gradient(135deg, ${escapeHtml(game.accent)}33, ${escapeHtml(game.accent)}0d)`
   const tags = game.tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('')
-  return `      <a class="card${game.cover ? '' : ' no-cover'}" href="./${escapeHtml(game.slug)}/" data-tags="${escapeHtml(game.tags.join(' '))}">
-        <div class="cover" style="${coverStyle}"><span class="cover-title">${escapeHtml(game.title)}</span></div>
-        <div class="card-body">
-          <div class="card-head"><h3>${escapeHtml(game.title)}</h3><span class="play">开始 →</span></div>
-          <p class="card-tagline">${escapeHtml(game.tagline)}</p>
+  const notes = game.notes
+    ? `          <a class="notes-link" href="./${escapeHtml(game.slug)}/notes.html">制作笔记 →</a>`
+    : ''
+  return `      <article class="card${game.cover ? '' : ' no-cover'}" data-tags="${escapeHtml(game.tags.join(' '))}">
+        <a class="card-main" href="./${escapeHtml(game.slug)}/">
+          <div class="cover" style="${coverStyle}"><span class="cover-title">${escapeHtml(game.title)}</span></div>
+          <div class="card-body">
+            <div class="card-head"><h3>${escapeHtml(game.title)}</h3><span class="play">开始 →</span></div>
+            <p class="card-tagline">${escapeHtml(game.tagline)}</p>
+          </div>
+        </a>
+        <div class="card-foot">
           <div class="tags">${tags}</div>
+${notes}
         </div>
-      </a>`
+      </article>`
 }
 
 function renderFeatured(game) {
@@ -130,7 +143,17 @@ async function main() {
         return !SKIP_IN_GAME.has(name)
       },
     })
-    console.log(`✓ ${game.slug}  →  dist/${game.slug}/`)
+    if (game.notesPath) {
+      // 首行 `# 标题` 和页面自带的 h1 重复，渲染前去掉。
+      const markdown = (await readFile(game.notesPath, 'utf8')).replace(/^\s*#\s+.*\n/, '')
+      const template = await readFile(join(SITE, 'notes.template.html'), 'utf8')
+      const notesHtml = template
+        .replaceAll('{{TITLE}}', escapeMd(game.title))
+        .replaceAll('{{TAGLINE}}', escapeMd(game.tagline))
+        .replaceAll('{{BODY}}', renderMarkdown(markdown))
+      await writeFile(join(to, 'notes.html'), notesHtml, 'utf8')
+    }
+    console.log(`✓ ${game.slug}  →  dist/${game.slug}/${game.notesPath ? ' (+notes.html)' : ''}`)
   }
 
   await cp(join(SITE, 'assets'), join(DIST, 'assets'), { recursive: true })

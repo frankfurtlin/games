@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · 制作笔记 · 法兰克福游戏厅</title>
+<meta name="theme-color" content="#08090d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2359c2ff'/%3E%3Cpath d='M9 20.5c0-2 1.6-3.6 3.6-3.6h6.8c2 0 3.6 1.6 3.6 3.6v.4c0 1.4-1.1 2.5-2.5 2.5h-1.9l-1.3-1.6h-2.6l-1.3 1.6H9.5c-.3 0-.5-.2-.5-.5z' fill='%2308090d'/%3E%3Ccircle cx='12.4' cy='19.6' r='1.1' fill='%2359c2ff'/%3E%3Ccircle cx='19.6' cy='18.6' r='1.1' fill='%2359c2ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/index.css">
+<style>
+  .notes {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 40px) 60px;
+  }
+  .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .notes-crumb { font-size: 12px; color: var(--faint); }
+  .notes-crumb a { color: var(--muted); }
+  .notes-crumb a:hover { color: var(--text); }
+  .notes-title { margin: 6px 0 2px; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -0.02em; }
+  .notes-sub { margin: 0 0 24px; color: var(--muted); font-size: 13.5px; }
+  .prose { color: var(--text); font-size: 14px; line-height: 1.8; }
+  .prose h1, .prose h2, .prose h3 { letter-spacing: -0.01em; line-height: 1.35; }
+  .prose h1 { font-size: 26px; margin: 32px 0 10px; }
+  .prose h2 { font-size: 19px; margin: 30px 0 8px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+  .prose h3 { font-size: 15px; margin: 20px 0 6px; color: var(--muted); letter-spacing: 0.02em; }
+  .prose p { margin: 8px 0; }
+  .prose ul, .prose ol { margin: 8px 0; padding-left: 22px; }
+  .prose li { margin: 4px 0; }
+  .prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+  .prose pre { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; overflow-x: auto; }
+  .prose pre code { background: none; border: 0; padding: 0; }
+  .prose blockquote { margin: 10px 0; padding: 8px 14px; border-left: 2px solid var(--accent);
+    color: var(--muted); background: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 0 8px 8px 0; }
+  .prose hr { border: 0; border-top: 1px solid var(--line-soft); margin: 26px 0; }
+  .prose a { color: var(--accent); }
+  .notes-foot { margin-top: 36px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .notes-foot a { font-size: 13px; color: var(--accent); }
+</style>
+</head>
+<body>
+<main class="notes">
+  <div class="notes-head">
+    <span class="notes-crumb"><a href="../">法兰克福游戏厅</a> / <a href="./">{{TITLE}}</a> / 制作笔记</span>
+    <a class="chip" href="./">开始游戏 →</a>
+  </div>
+  <h1 class="notes-title">{{TITLE}} · 制作笔记</h1>
+  <p class="notes-sub">{{TAGLINE}}</p>
+  <article class="prose">
+{{BODY}}
+  </article>
+  <div class="notes-foot">
+    <a href="./">← 回到游戏</a>
+    <a href="../">游戏厅首页</a>
+  </div>
+</main>
+</body>
+</html>

@@ -10,14 +10,19 @@
 
 ```text
 games/<slug>/      一个游戏一个目录：index.html + meta.json + js/css + cover.jpg
-site/              索引页模板与样式（构建时渲染成 dist/index.html）
+  prompts.md       制作笔记（每轮目标/步骤/症状/验收），构建时渲染成 notes.html
+  shots/           阶段截图（shoot-stage 生成，构建时排除）
+  tests/           引擎类游戏的单测（根目录 npm test 会跑）
+site/              索引页与制作笔记的模板 + 样式
 scripts/
-  build.mjs        校验 meta.json、摊平游戏目录、渲染索引页
+  build.mjs        校验 meta.json、摊平游戏目录、渲染索引页与 notes.html
   check-game.mjs   部署前体检：元数据 / 外链 / 依赖存在性 / 脚本语法
   shoot-cover.mjs  Playwright 截 16:9 封面
+  shoot-stage.mjs  固定 seed + 固定视口截「阶段参考图」
+  smoke.mjs        真浏览器打开线上每个游戏，抓 console/404，截图落 docs/smoke/
   deploy.sh        build → rsync 到 tencentOS:/srv/www/game/ → curl 自检
-skill/game-anything/  「一句话做个游戏并上线」的 skill（DSH / Hermes 共用）
-tests/             引擎类游戏的单元测试
+skill/game-anything/  「做游戏并上线」的 skill：SKILL.md 选路 + cards/ 通用卡 + decks/ 类型卡组
+docs/               线上截图与 smoke 证据
 ```
 
 ## 加一个游戏

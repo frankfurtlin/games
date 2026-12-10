@@ -8,6 +8,7 @@
  *
  * 它不做"会不会玩"的判断（那要人/agent 真的点），只回答：
  *   页面能不能开、有没有 JS 报错、有没有 404、主内容渲染出来没有。
+ * 截图直接落 docs/smoke/<slug>.jpg —— 这是每次上线的证据，跟着仓库走。
  */
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = join(ROOT, 'dist')
-const SHOTS = '/tmp/games-smoke'
+const SHOTS = join(ROOT, 'docs/smoke')
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -95,7 +96,7 @@ async function main() {
       const hasCanvas = await page.locator('canvas').count()
       const hasButton = await page.locator('button').count()
       if (text.length < 20 && hasCanvas === 0) problems.push('页面几乎是空的（没文字也没 canvas）')
-      await page.screenshot({ path: join(SHOTS, `${slug}.png`) })
+      await page.screenshot({ path: join(SHOTS, `${slug}.jpg`), type: 'jpeg', quality: 80 })
       if (problems.length) {
         failed += 1
         console.log(`✗ ${slug}`)
@@ -113,7 +114,7 @@ async function main() {
 
   await browser.close()
   if (server) await new Promise((done) => server.close(done))
-  console.log(`\n截图在 ${SHOTS}/`)
+  console.log(`\n截图在 ${SHOTS}/（跟仓库一起提交，作为上线证据）`)
   if (failed) {
     console.log(`${failed} 个游戏没通过`)
     process.exit(1)
