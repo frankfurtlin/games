@@ -5,6 +5,7 @@
  *   node scripts/shoot-stage.mjs poker --stage=play
  *   node scripts/shoot-stage.mjs mahjong --stage=deal --click='button[data-act="void"]'
  *   node scripts/shoot-stage.mjs catch --stage=over --mobile
+ *   node scripts/shoot-stage.mjs /abs/path/to/game --stage=play   # 仓库外的目录也能截
  *
  * 两个关键点：
  *   1. **固定随机数**：用 addInitScript 把 Math.random 换成 mulberry32(seed)，
@@ -63,10 +64,10 @@ async function loadChromium() {
   }
 }
 
-function serveDist() {
+function serveDir(rootDir) {
   const server = createServer(async (req, res) => {
     let url = decodeURIComponent(String(req.url || '/').split('?')[0])
-    let file = join(DIST, url)
+    let file = join(rootDir, url)
     if (url.endsWith('/')) file = join(file, 'index.html')
     const info = await stat(file).catch(() => null)
     if (!info || !info.isFile()) {
@@ -103,14 +104,25 @@ const SEED_SCRIPT = (value) => {
 }
 
 async function main() {
-  const info = await stat(join(DIST, slug, 'index.html')).catch(() => null)
-  if (!info) {
-    console.error(`✗ dist/${slug}/index.html 不存在，先跑 node scripts/build.mjs`)
+  // 目标可以是 slug（打 dist/），也可以是任意目录（打那个目录，用于仓库外的迭代）。
+  const abs = resolve(process.cwd(), slug)
+  let rootDir = join(DIST, slug)
+  let outDir = join(GAMES, slug, 'shots')
+  const fromDist = await stat(join(rootDir, 'index.html')).catch(() => null)
+  const fromDir = (await stat(abs).catch(() => null))?.isDirectory()
+    ? await stat(join(abs, 'index.html')).catch(() => null)
+    : null
+  if (fromDir) {
+    rootDir = abs
+    outDir = join(abs, 'shots')
+  } else if (!fromDist) {
+    console.error(`✗ 既不是目录（带 index.html），也不在 dist/ 里：${slug}`)
+    console.error('  先在仓库里 node scripts/build.mjs，或把游戏目录的路径传进来')
     process.exit(1)
   }
 
   const chromium = await loadChromium()
-  const server = await serveDist()
+  const server = await serveDir(rootDir)
   const base = `http://127.0.0.1:${server.address().port}`
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] })
   const context = await browser.newContext({ viewport, locale: 'zh-CN', deviceScaleFactor: mobile ? 2 : 1 })
@@ -128,7 +140,7 @@ async function main() {
     await page.waitForTimeout(1200)
   }
 
-  const dir = join(GAMES, slug, 'shots')
+  const dir = outDir
   await mkdir(dir, { recursive: true })
   const file = join(dir, `${stage}${mobile ? '-mobile' : ''}.jpg`)
   await page.screenshot({ path: file, type: 'jpeg', quality: 82 })

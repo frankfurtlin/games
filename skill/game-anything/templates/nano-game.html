@@ -127,6 +127,7 @@
   var state = {
     playing: false,
     over: false,
+    phase: 'ready', // ready | playing | won | lost
     score: 0,
     best: 0,
     misses: 0,
@@ -141,6 +142,7 @@
   function reset() {
     state.playing = true;
     state.over = false;
+    state.phase = 'playing';
     state.score = 0;
     state.misses = 0;
     state.plateX = W / 2;
@@ -157,6 +159,7 @@
   function gameOver() {
     state.playing = false;
     state.over = true;
+    state.phase = 'lost';
     state.best = Math.max(state.best, state.score);
     bestEl.textContent = String(state.best);
     statusEl.textContent = '漏了三个，结束';
@@ -169,6 +172,7 @@
   function gameWin() {
     state.playing = false;
     state.over = true;
+    state.phase = 'won';
     state.best = Math.max(state.best, state.score);
     bestEl.textContent = String(state.best);
     statusEl.textContent = '接满二十个，赢了';

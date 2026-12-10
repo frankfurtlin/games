@@ -18,7 +18,9 @@ scripts/
   build.mjs        校验 meta.json、摊平游戏目录、渲染索引页与 notes.html
   check-game.mjs   部署前体检：元数据 / 外链 / 依赖存在性 / 脚本语法
   shoot-cover.mjs  Playwright 截 16:9 封面
-  shoot-stage.mjs  固定 seed + 固定视口截「阶段参考图」
+  shoot-stage.mjs  固定 seed + 固定视口截「阶段参考图」（也接受任意目录）
+  seed-check.mjs   行为级 seed 检查：假时钟跑两遍，同 seed 必须同画面
+  play-check.mjs   开局 + forceWin/forceLose，验「赢得掉、输得掉」
   smoke.mjs        真浏览器打开线上每个游戏，抓 console/404，截图落 docs/smoke/
   deploy.sh        build → rsync 到 tencentOS:/srv/www/game/ → curl 自检
 skill/game-anything/  「做游戏并上线」的 skill：SKILL.md 选路 + cards/ 通用卡 + decks/ 类型卡组

@@ -132,7 +132,7 @@ async function main() {
     const g = window.__game
     if (!g || !g.state) return null
     const s = g.state
-    return { score: s.score, misses: s.misses, playing: s.playing, over: s.over, goal: g.goal }
+    return { score: s.score, misses: s.misses, playing: s.playing, over: s.over, phase: s.phase, goal: g.goal }
   }).catch(() => null)
 
   const problems = []
@@ -150,9 +150,9 @@ async function main() {
     win = await page
       .evaluate(() => {
         window.__game.forceWin()
-        return document.body.innerText
+        return { text: document.body.innerText, phase: window.__game.state && window.__game.state.phase }
       })
-      .then((text) => (/赢|获胜|通关/.test(text) ? 'PASS' : 'FAIL'))
+      .then((out) => (out.phase === 'won' || /赢|获胜|通关/.test(out.text) ? 'PASS' : 'FAIL'))
       .catch(() => 'FAIL')
     // 重开再验输
     await page.waitForTimeout(200)
@@ -165,9 +165,9 @@ async function main() {
     lose = await page
       .evaluate(() => {
         window.__game.forceLose()
-        return document.body.innerText
+        return { text: document.body.innerText, phase: window.__game.state && window.__game.state.phase }
       })
-      .then((text) => (/输|失败|结束|漏了/.test(text) ? 'PASS' : 'FAIL'))
+      .then((out) => (out.phase === 'lost' || /输|失败|结束|漏了/.test(out.text) ? 'PASS' : 'FAIL'))
       .catch(() => 'FAIL')
   }
 

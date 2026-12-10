@@ -129,6 +129,9 @@ function renderFeatured(game) {
 }
 
 async function main() {
+  if (resolve(process.cwd()) !== ROOT) {
+    console.warn(`! build 永远构建仓库 ${ROOT}，与当前目录无关（当前 ${process.cwd()}）`)
+  }
   const games = await loadGames()
   await rm(DIST, { recursive: true, force: true })
   await mkdir(DIST, { recursive: true })

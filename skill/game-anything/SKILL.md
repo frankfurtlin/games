@@ -47,7 +47,8 @@ metadata:
 
 ```bash
 cd /root/workspace/games
-node scripts/check-game.mjs games/<slug> --strict   # 元数据/外链/依赖/语法/返回链接/seed
+node scripts/check-game.mjs games/<slug> --strict   # 元数据/外链/依赖/语法/返回链接/seed（结构）
+node scripts/seed-check.mjs <slug>                   # seed 行为检查：同 seed 两遍必须同画面
 # 单文件小游戏再加 --single；它允许 meta/cover/prompts.md/shots/，只拦额外运行时文件
 PLAYWRIGHT_MODULE_DIR=/root/workspace/plugins/dsh-kb/node_modules \
   node scripts/play-check.mjs <slug> --strict        # 新游戏：必须能验赢/输（缺钩子直接失败）
@@ -65,8 +66,8 @@ bash scripts/deploy.sh                              # 构建 + rsync + curl 自�
 
 ## 不在仓库里时
 
-`build` / `shoot-cover` / `shoot-stage` / `deploy` 都写死了仓库根，只能在 `/root/workspace/games` 里跑。
-在别处（临时目录、别的项目）只能做前半段：生成 → `check-game <绝对路径>` → `play-check <绝对路径>`。
+`check-game` / `play-check` / `seed-check` / `shoot-stage` 都接受**绝对目录**，可以在临时目录里迭代；
+`build` / `shoot-cover` / `deploy` 绑死仓库根（build 会提示"与当前目录无关"），只能在 `/root/workspace/games` 里跑。
 
 ## 停止条件
 
@@ -118,6 +119,7 @@ games/<slug>/
 
 - `node scripts/check-game.mjs --strict` 全绿
 - `npm test`（有引擎的游戏）全绿
+- `node scripts/seed-check.mjs <slug>` 同 seed 稳定、换 seed 有变化（有随机的游戏）
 - `node scripts/smoke.mjs` 线上无 404 / 无 console 错误（截图落 `docs/smoke/`）
 - 卡片有封面、有「制作笔记 →」，游戏页有「← 游戏厅」
 
